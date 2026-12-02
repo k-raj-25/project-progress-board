@@ -5,7 +5,7 @@
 #
 # Setup (see README):
 #   export PROGRESS_BOARD_URL="https://your-board.vercel.app"
-#   export PROGRESS_BOARD_USAGE_TOKEN="<USAGE_TOKEN from the board's env>"
+#   export PROGRESS_BOARD_USAGE_TOKEN="<your usage token from Connect Claude on the board>"
 #   ~/.claude/settings.json:
 #     "statusLine": { "type": "command", "command": "~/.claude/statusline-usage.sh" }
 #
