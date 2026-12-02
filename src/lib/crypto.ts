@@ -28,12 +28,3 @@ export function safeEqual(a: string, b: string): boolean {
   const bb = Buffer.from(b);
   return ab.length === bb.length && timingSafeEqual(ab, bb);
 }
-
-/** Checks `Authorization: Bearer <token>` against an env var. */
-export function bearerMatches(req: Request, envName: string): boolean {
-  const expected = process.env[envName];
-  if (!expected) return false;
-  const header = req.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  return token.length > 0 && safeEqual(token, expected);
-}

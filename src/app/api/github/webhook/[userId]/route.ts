@@ -4,6 +4,7 @@ import { fail, json } from "@/lib/api";
 import { safeEqual } from "@/lib/crypto";
 import { moveCard } from "@/lib/cards";
 import { cardKey, findCardNumber } from "@/lib/stages";
+import { webhookSecret } from "@/lib/users";
 
 type PullRequestEvent = {
   action: string;
@@ -19,16 +20,19 @@ type PullRequestEvent = {
 };
 
 /**
- * Safety net for when Claude doesn't report back itself: a PR mentioning a
- * card key (PPB-42) in its title, body or branch moves the card to In review,
- * and merging it moves the card to Done.
+ * Safety net for when Claude doesn't report back itself. Each user gets their
+ * own webhook URL and secret. A PR mentioning one of their card keys (PPB-42)
+ * in its title, branch or body moves the card to In review, and merging it
+ * moves it to Done.
  */
-export async function POST(req: Request) {
-  const secret = process.env.GITHUB_WEBHOOK_SECRET;
-  if (!secret) return fail("Webhook secret not configured", 500);
+export async function POST(req: Request, { params }: { params: Promise<{ userId: string }> }) {
+  const { userId } = await params;
+  const user = await db.user.findUnique({ where: { id: userId } });
+  if (!user) return fail("Unknown webhook", 404);
+
   const raw = await req.text();
   const sig = req.headers.get("x-hub-signature-256") ?? "";
-  const expected = "sha256=" + createHmac("sha256", secret).update(raw).digest("hex");
+  const expected = "sha256=" + createHmac("sha256", webhookSecret(user)).update(raw).digest("hex");
   if (!safeEqual(sig, expected)) return fail("Bad signature", 401);
 
   const event = req.headers.get("x-github-event");
@@ -37,11 +41,10 @@ export async function POST(req: Request) {
 
   const payload = JSON.parse(raw) as PullRequestEvent;
   const pr = payload.pull_request;
-  const number =
-    findCardNumber(pr.title) ?? findCardNumber(pr.head.ref) ?? findCardNumber(pr.body);
+  const number = findCardNumber(pr.title) ?? findCardNumber(pr.head.ref) ?? findCardNumber(pr.body);
   if (number === null) return json({ ignored: "no card key" });
 
-  const card = await db.card.findUnique({ where: { number }, include: { project: true } });
+  const card = await db.card.findFirst({ where: { number, project: { userId } }, include: { project: true } });
   if (!card) return json({ ignored: `no card ${cardKey(number)}` });
   if (card.project.repoFullName && card.project.repoFullName.toLowerCase() !== payload.repository.full_name.toLowerCase()) {
     return json({ ignored: "repo does not match project" });

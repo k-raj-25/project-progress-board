@@ -1,7 +1,7 @@
+import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { db } from "@/lib/db";
-import { fail, json, parseBody } from "@/lib/api";
-import { createCard, serializeCard } from "@/lib/cards";
+import { fail, json, parseBody, requireUser } from "@/lib/api";
+import { createCard, ownedProject, serializeCard } from "@/lib/cards";
 import { STAGES } from "@/lib/stages";
 
 const Create = z.object({
@@ -11,9 +11,11 @@ const Create = z.object({
   stage: z.enum(STAGES).optional(),
 });
 
-export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
-  const project = await db.project.findUnique({ where: { id } });
+  const project = await ownedProject(me.uid, id);
   if (!project) return fail("Project not found", 404);
   const body = await parseBody(req, Create);
   if ("error" in body) return body.error;

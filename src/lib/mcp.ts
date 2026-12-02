@@ -84,16 +84,16 @@ const TOOLS = [
 const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }] });
 const err = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true });
 
-async function callTool(name: string, a: Record<string, unknown>, boardUrl: string): Promise<ToolResult> {
+async function callTool(userId: string, name: string, a: Record<string, unknown>, boardUrl: string): Promise<ToolResult> {
   const s = (k: string) => (typeof a[k] === "string" ? (a[k] as string) : undefined);
 
   const needProject = async () => {
-    const p = s("project") ? await findProject(s("project")!) : null;
+    const p = s("project") ? await findProject(userId, s("project")!) : null;
     if (!p) throw new Error(`No project matches "${s("project") ?? ""}". Call list_projects to see names.`);
     return p;
   };
   const needCard = async () => {
-    const c = s("card") ? await findCard(s("card")!) : null;
+    const c = s("card") ? await findCard(userId, s("card")!) : null;
     if (!c) throw new Error(`No card matches "${s("card") ?? ""}".`);
     return c;
   };
@@ -105,7 +105,7 @@ async function callTool(name: string, a: Record<string, unknown>, boardUrl: stri
 
   switch (name) {
     case "list_projects": {
-      const projects = await db.project.findMany({ orderBy: { name: "asc" }, include: { cards: { select: { stage: true } } } });
+      const projects = await db.project.findMany({ where: { userId }, orderBy: { name: "asc" }, include: { cards: { select: { stage: true } } } });
       return ok(
         projects.map((p) => ({
           name: p.name,
@@ -158,7 +158,7 @@ async function callTool(name: string, a: Record<string, unknown>, boardUrl: stri
     }
     case "start_build": {
       const card = await needCard();
-      const updated = await startBuild(card.id, boardUrl);
+      const updated = await startBuild(userId, card.id, boardUrl);
       return ok(`Started building ${cardKey(card.number)}. Session: ${updated.sessionUrl ?? "(no url returned)"}`);
     }
     default:
@@ -166,7 +166,7 @@ async function callTool(name: string, a: Record<string, unknown>, boardUrl: stri
   }
 }
 
-async function handleOne(msg: JsonRpc, boardUrl: string): Promise<object | null> {
+async function handleOne(msg: JsonRpc, userId: string, boardUrl: string): Promise<object | null> {
   const reply = (result: unknown) => ({ jsonrpc: "2.0", id: msg.id ?? null, result });
   const error = (code: number, message: string) => ({ jsonrpc: "2.0", id: msg.id ?? null, error: { code, message } });
   const isNotification = msg.id === undefined || msg.id === null;
@@ -190,7 +190,7 @@ async function handleOne(msg: JsonRpc, boardUrl: string): Promise<object | null>
       const name = String(msg.params?.name ?? "");
       const args = (msg.params?.arguments ?? {}) as Record<string, unknown>;
       try {
-        return reply(await callTool(name, args, boardUrl));
+        return reply(await callTool(userId, name, args, boardUrl));
       } catch (e) {
         return reply(err(e instanceof Error ? e.message : String(e)));
       }
@@ -201,7 +201,8 @@ async function handleOne(msg: JsonRpc, boardUrl: string): Promise<object | null>
   }
 }
 
-export async function handleMcp(req: Request, boardUrl: string): Promise<Response> {
+/** Handles one MCP request on behalf of `userId`; every tool only sees that user's data. */
+export async function handleMcp(req: Request, userId: string, boardUrl: string): Promise<Response> {
   if (req.method === "GET") return new Response("This MCP server does not stream; use POST.", { status: 405, headers: { allow: "POST" } });
   if (req.method === "DELETE") return new Response(null, { status: 204 });
 
@@ -209,7 +210,7 @@ export async function handleMcp(req: Request, boardUrl: string): Promise<Respons
   if (!body) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, { status: 400 });
 
   const batch = Array.isArray(body) ? body : [body];
-  const results = (await Promise.all(batch.map((m) => handleOne(m, boardUrl)))).filter(Boolean);
+  const results = (await Promise.all(batch.map((m) => handleOne(m, userId, boardUrl)))).filter(Boolean);
   if (results.length === 0) return new Response(null, { status: 202 });
   return Response.json(Array.isArray(body) ? results : results[0]);
 }

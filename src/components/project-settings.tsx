@@ -5,11 +5,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ROUTINE_PROMPT } from "@/lib/routine-prompt";
 import type { ProjectDetail } from "@/lib/types";
+import type { AccountInfo } from "@/lib/users";
 import { Field, Modal, inputCls, primaryBtn } from "./modal";
 
-export type ConnectInfo = { mcpUrl: string | null; webhookUrl: string; usageUrl: string };
-
-function CopyBox({ value, mono = true, multiline }: { value: string; mono?: boolean; multiline?: boolean }) {
+export function CopyBox({ value, mono = true, multiline }: { value: string; mono?: boolean; multiline?: boolean }) {
   const [done, setDone] = useState(false);
   return (
     <div className="group relative">
@@ -50,15 +49,17 @@ export function ProjectSettings({
   open,
   onClose,
   project,
-  connect,
+  account,
   onSaved,
+  onOpenAccount,
   onDeleted,
 }: {
   open: boolean;
   onClose: () => void;
   project: ProjectDetail;
-  connect: ConnectInfo;
+  account: AccountInfo;
   onSaved: () => void;
+  onOpenAccount: () => void;
   onDeleted: () => void;
 }) {
   const [form, setForm] = useState({ name: project.name, repoFullName: project.repoFullName ?? "", routineId: project.routineId ?? "", routineToken: "" });
@@ -134,20 +135,19 @@ export function ProjectSettings({
       </Step>
       <Step n={3} title="Optional: GitHub webhook as a safety net">
         <p className="text-xs leading-relaxed text-muted">
-          In the repo&apos;s Settings → Webhooks, add this URL with content type <span className="font-mono">application/json</span>, your <span className="font-mono">GITHUB_WEBHOOK_SECRET</span>, and the Pull requests event. PRs mentioning a card key then move it to In review, and merging moves it to Done.
+          In the repo&apos;s Settings → Webhooks, add this URL with content type <span className="font-mono">application/json</span>, the secret below, and the Pull requests event. PRs mentioning a card key then move it to In review, and merging moves it to Done.
         </p>
-        <CopyBox value={connect.webhookUrl} />
+        <CopyBox value={account.webhookUrl} />
+        <CopyBox value={account.webhookSecret} />
       </Step>
 
-      {connect.mcpUrl && (
-        <div className="rounded-xl border border-line bg-panel p-4">
-          <p className="text-sm font-medium">Progress Board connector (same for every project)</p>
-          <p className="mt-1 text-xs leading-relaxed text-muted">Add this as a custom connector in claude.ai (Settings → Connectors). Keep it private: the link contains your token.</p>
-          <div className="mt-2">
-            <CopyBox value={connect.mcpUrl} />
-          </div>
-        </div>
-      )}
+      <div className="rounded-xl border border-line bg-panel p-4">
+        <p className="text-sm font-medium">Haven&apos;t added the Progress Board connector yet?</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted">Your personal connector link is in your account settings. Add it to claude.ai once and attach it to each routine.</p>
+        <button type="button" onClick={onOpenAccount} className="mt-2 text-xs font-medium text-s-ready hover:underline">
+          Open account settings
+        </button>
+      </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button onClick={save} disabled={busy} className={primaryBtn}>

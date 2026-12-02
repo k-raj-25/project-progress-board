@@ -1,14 +1,17 @@
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { fail, json, parseBody } from "@/lib/api";
-import { logActivity, serializeCard } from "@/lib/cards";
+import { fail, json, parseBody, requireUser } from "@/lib/api";
+import { logActivity, ownedCard, serializeCard } from "@/lib/cards";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(req: NextRequest, { params }: Ctx) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
-  const card = await db.card.findUnique({
-    where: { id },
+  const card = await db.card.findFirst({
+    where: { id, project: { userId: me.uid } },
     include: { activity: { orderBy: { createdAt: "desc" }, take: 50 } },
   });
   if (!card) return fail("Card not found", 404);
@@ -24,18 +27,22 @@ const Patch = z.object({
   acceptance: z.string().max(20_000).optional(),
 });
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: NextRequest, { params }: Ctx) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
+  if (!(await ownedCard(me.uid, id))) return fail("Card not found", 404);
   const body = await parseBody(req, Patch);
   if ("error" in body) return body.error;
-  const card = await db.card.update({ where: { id }, data: body.data }).catch(() => null);
-  if (!card) return fail("Card not found", 404);
+  const card = await db.card.update({ where: { id }, data: body.data });
   await logActivity(card.id, "you", "Edited details");
   return json(serializeCard(card));
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(req: NextRequest, { params }: Ctx) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
-  await db.card.delete({ where: { id } }).catch(() => null);
+  await db.card.deleteMany({ where: { id, project: { userId: me.uid } } });
   return json({ ok: true });
 }

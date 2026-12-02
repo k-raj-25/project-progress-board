@@ -1,6 +1,6 @@
 "use client";
 
-import { Command, FolderKanban, Github, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
+import { Command, FolderKanban, Github, KeyRound, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -12,7 +12,9 @@ import { CardDrawer } from "./card-drawer";
 import { CommandPalette } from "./command-palette";
 import { ConfettiProvider } from "./confetti";
 import { NewProjectDialog } from "./new-project-dialog";
-import { ProjectSettings, type ConnectInfo } from "./project-settings";
+import { ProjectSettings } from "./project-settings";
+import { AccountDialog } from "./account-dialog";
+import type { AccountInfo } from "@/lib/users";
 import { UsageGauges, type Usage } from "./usage-gauges";
 
 function AnimatedTitle({ text }: { text: string }) {
@@ -42,6 +44,7 @@ function Sidebar({
   onNew,
   onPick,
   onPalette,
+  onAccount,
 }: {
   projects: ProjectSummary[];
   activeSlug: string | null;
@@ -50,6 +53,7 @@ function Sidebar({
   onNew: () => void;
   onPick: (slug: string) => void;
   onPalette: () => void;
+  onAccount: () => void;
 }) {
   return (
     <div className="flex h-full flex-col gap-4 p-4">
@@ -113,7 +117,10 @@ function Sidebar({
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar */}
         {user.image ? <img src={user.image} alt="" className="size-6 rounded-full" /> : <Github className="size-5 text-muted" />}
         <span className="truncate text-xs text-muted">{user.login}</span>
-        <button onClick={() => signOut({ callbackUrl: "/signin" })} className="ml-auto rounded-md p-1 text-faint hover:text-text" aria-label="Sign out">
+        <button onClick={onAccount} className="ml-auto rounded-md p-1 text-faint hover:text-text" aria-label="Connect Claude" title="Connect Claude">
+          <KeyRound className="size-3.5" />
+        </button>
+        <button onClick={() => signOut({ callbackUrl: "/signin" })} className="rounded-md p-1 text-faint hover:text-text" aria-label="Sign out">
           <LogOut className="size-3.5" />
         </button>
       </div>
@@ -126,14 +133,14 @@ export function Shell({
   project,
   cards,
   usage,
-  connect,
+  account,
   user,
 }: {
   projects: ProjectSummary[];
   project: ProjectDetail | null;
   cards: CardDTO[];
   usage: Usage;
-  connect: ConnectInfo;
+  account: AccountInfo;
   user: { login: string; image: string | null };
 }) {
   const router = useRouter();
@@ -142,6 +149,7 @@ export function Shell({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   const pick = useCallback(
@@ -162,7 +170,7 @@ export function Shell({
   const memoCards = useMemo(() => cards, [cards]);
 
   const sidebar = (
-    <Sidebar projects={projects} activeSlug={project?.slug ?? null} usage={usage} user={user} onNew={() => setNewOpen(true)} onPick={pick} onPalette={() => setPaletteOpen(true)} />
+    <Sidebar projects={projects} activeSlug={project?.slug ?? null} usage={usage} user={user} onNew={() => setNewOpen(true)} onPick={pick} onPalette={() => setPaletteOpen(true)} onAccount={() => (setNavOpen(false), setAccountOpen(true))} />
   );
 
   return (
@@ -244,8 +252,9 @@ export function Shell({
                 open={settingsOpen}
                 onClose={() => setSettingsOpen(false)}
                 project={project}
-                connect={connect}
+                account={account}
                 onSaved={() => router.refresh()}
+                onOpenAccount={() => (setSettingsOpen(false), setAccountOpen(true))}
                 onDeleted={() => {
                   setSettingsOpen(false);
                   router.push("/");
@@ -282,6 +291,7 @@ export function Shell({
           router.refresh();
         }}
       />
+      <AccountDialog open={accountOpen} onClose={() => setAccountOpen(false)} initial={account} />
       <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} projects={projects} cards={cards} onProject={pick} onCard={setOpenCard} />
     </ConfettiProvider>
   );

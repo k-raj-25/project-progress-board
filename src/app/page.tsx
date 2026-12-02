@@ -1,14 +1,23 @@
 import { redirect } from "next/navigation";
 import { Shell } from "@/components/shell";
-import { getSession } from "@/lib/auth";
-import { connectInfo, loadProjects, loadUsage } from "@/lib/load";
+import { requirePageUser } from "@/lib/auth";
+import { loadProjects, loadUsage } from "@/lib/load";
+import { accountInfo } from "@/lib/users";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const projects = await loadProjects();
+  const user = await requirePageUser();
+  const projects = await loadProjects(user.id);
   if (projects.length > 0) redirect(`/p/${projects[0].slug}`);
-  const session = await getSession();
-  const user = { login: (session?.user as { login?: string } | undefined)?.login ?? session?.user?.name ?? "you", image: session?.user?.image ?? null };
-  return <Shell projects={projects} project={null} cards={[]} usage={await loadUsage()} connect={connectInfo()} user={user} />;
+  return (
+    <Shell
+      projects={projects}
+      project={null}
+      cards={[]}
+      usage={await loadUsage(user.id)}
+      account={accountInfo(user)}
+      user={{ login: user.login, image: user.image }}
+    />
+  );
 }

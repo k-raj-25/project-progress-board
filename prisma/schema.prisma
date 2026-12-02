@@ -16,9 +16,32 @@ enum Stage {
   DONE
 }
 
+// One row per GitHub account that has signed in. Every project, card and usage
+// report belongs to exactly one user.
+model User {
+  id                String       @id @default(cuid())
+  githubId          String       @unique
+  login             String
+  name              String?
+  image             String?
+  // Per-user secrets. *Hash columns are for lookup (sha256); *Enc columns are
+  // AES-GCM encrypted so the account page can show them again.
+  mcpTokenHash      String       @unique
+  mcpTokenEnc       String
+  usageTokenHash    String       @unique
+  usageTokenEnc     String
+  webhookSecretEnc  String
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  projects          Project[]
+  usage             UsageReport?
+}
+
 model Project {
   id           String   @id @default(cuid())
-  slug         String   @unique
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug         String
   name         String
   description  String   @default("")
   repoFullName String? // "owner/name" on GitHub
@@ -27,6 +50,8 @@ model Project {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   cards        Card[]
+
+  @@unique([userId, slug])
 }
 
 model Card {
@@ -62,9 +87,10 @@ model Activity {
   @@index([cardId, createdAt])
 }
 
-// Latest usage numbers reported by the Claude Code status-line script.
+// Latest usage numbers each user's Claude Code status-line script reported.
 model UsageReport {
-  id               String    @id @default("latest")
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   fiveHourPct      Float?
   fiveHourResetsAt DateTime?
   sevenDayPct      Float?

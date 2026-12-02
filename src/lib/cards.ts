@@ -15,18 +15,19 @@ export function slugify(name: string): string {
   );
 }
 
-export async function uniqueSlug(name: string): Promise<string> {
+export async function uniqueSlug(userId: string, name: string): Promise<string> {
   const base = slugify(name);
   let slug = base;
-  for (let i = 2; await db.project.findUnique({ where: { slug } }); i++) slug = `${base}-${i}`;
+  for (let i = 2; await db.project.findUnique({ where: { userId_slug: { userId, slug } } }); i++) slug = `${base}-${i}`;
   return slug;
 }
 
-/** Resolves a project by id, slug, name (case-insensitive) or "owner/repo". */
-export async function findProject(ref: string) {
+/** One of this user's projects by id, slug, name (case-insensitive) or "owner/repo". */
+export async function findProject(userId: string, ref: string) {
   const r = ref.trim();
   return db.project.findFirst({
     where: {
+      userId,
       OR: [
         { id: r },
         { slug: r.toLowerCase() },
@@ -37,12 +38,22 @@ export async function findProject(ref: string) {
   });
 }
 
-/** Resolves a card by id, "PPB-42" or "42". */
-export async function findCard(ref: string) {
+/** One of this user's cards by id, "PPB-42" or "42". */
+export async function findCard(userId: string, ref: string) {
   const r = ref.trim();
   const m = /^(?:[a-z]+-)?(\d+)$/i.exec(r);
-  if (m) return db.card.findUnique({ where: { number: Number(m[1]) } });
-  return db.card.findUnique({ where: { id: r } });
+  const where = m ? { number: Number(m[1]) } : { id: r };
+  return db.card.findFirst({ where: { ...where, project: { userId } } });
+}
+
+/** One of this user's cards by id, with its project. */
+export async function ownedCard(userId: string, id: string) {
+  return db.card.findFirst({ where: { id, project: { userId } }, include: { project: true } });
+}
+
+/** One of this user's projects by id. */
+export async function ownedProject(userId: string, id: string) {
+  return db.project.findFirst({ where: { id, userId } });
 }
 
 async function endPosition(projectId: string, stage: StageName): Promise<number> {

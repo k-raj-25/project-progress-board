@@ -137,7 +137,7 @@ export function UsageGauges({ initial }: { initial: Usage }) {
     return (
       <div className="rounded-2xl border border-dashed border-line p-4 text-xs text-muted">
         <p className="font-medium text-text">Usage not reported yet</p>
-        <p className="mt-1">Install the status-line script from the README and use Claude Code once. Your 5-hour and weekly limits will appear here.</p>
+        <p className="mt-1">Set up usage reporting under Connect Claude (key icon below), then use Claude Code once. Your 5-hour and weekly limits will appear here.</p>
       </div>
     );
   }

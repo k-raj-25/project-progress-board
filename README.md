@@ -6,6 +6,11 @@ You drag them, and Claude moves them too. The **Build with Claude** button on a
 card starts a Claude Code cloud session that implements the feature in the
 project's GitHub repo and reports back to the board.
 
+It's multi-user: anyone signs in with GitHub and gets their own board, their
+own projects and usage numbers, and their own connector, usage and webhook
+tokens (under **Connect Claude**, the key icon in the sidebar). Users never see
+each other's data.
+
 ## How the Claude pieces fit together
 
 | What | How |
@@ -24,23 +29,23 @@ within two minutes, since the API has no idempotency key.
 
 1. **Database.** Create a free Postgres on [Neon](https://neon.tech). Copy the pooled connection string to `DATABASE_URL` and the direct one to `DIRECT_URL`.
 2. **GitHub OAuth app.** GitHub → Settings → Developer settings → OAuth Apps → New. Homepage `https://<your-app>.vercel.app`, callback `https://<your-app>.vercel.app/api/auth/callback/github`. Copy the client id and secret.
-3. **Secrets.** Generate each with `openssl rand -base64 32` (or `-hex 24` for tokens).
+3. **Secrets.** Generate `NEXTAUTH_SECRET` and `ENCRYPTION_KEY` with `openssl rand -base64 32`. Per-user tokens are created automatically at sign-up.
 4. **Vercel.** Import this repo, add every variable from [`.env.example`](.env.example), and deploy. The build runs `prisma migrate deploy` for you.
 
-Then sign in with GitHub. Only the logins in `ALLOWED_GITHUB_LOGIN` can.
+Then sign in with GitHub. Anyone with a GitHub account can sign up; set
+`ALLOWED_GITHUB_LOGINS` (comma-separated) to keep it to specific people.
 
 ## Connect Claude
 
-### 1. The Progress Board connector (once)
-In claude.ai → Settings → Connectors → Add custom connector, use
-`https://<your-app>/api/mcp/<MCP_TOKEN>` (the URL is also shown in any project's
-settings). Keep it private: the token is in the link.
+Every link and token below is personal. Find yours under **Connect Claude**
+(key icon at the bottom of the sidebar), with copy buttons and a Regenerate
+button for each.
 
-For Claude Code on your machine:
-```bash
-claude mcp add --transport http progress-board https://<your-app>/api/mcp \
-  --header "Authorization: Bearer <MCP_TOKEN>"
-```
+### 1. The Progress Board connector (once)
+In claude.ai → Settings → Connectors → Add custom connector, paste your
+connector link (`https://<your-app>/api/mcp/<your token>`). Keep it private:
+the token is in the link. Connect Claude also shows the `claude mcp add`
+command for Claude Code on your computer.
 
 Tools: `list_projects`, `list_cards`, `get_card`, `create_card`, `update_card`,
 `move_card`, `comment_on_card`, `start_build`. So you can also say "add a card
@@ -56,8 +61,8 @@ the board. Tokens are stored encrypted (AES-256-GCM).
 The repo must be on GitHub with the Claude GitHub App installed.
 
 ### 3. Optional GitHub webhook
-Repo → Settings → Webhooks → Add: payload URL `https://<your-app>/api/github/webhook`,
-content type `application/json`, secret `GITHUB_WEBHOOK_SECRET`, event **Pull requests**.
+Repo → Settings → Webhooks → Add: your webhook URL and secret from Connect
+Claude, content type `application/json`, event **Pull requests**.
 
 ### 4. Usage widget
 ```bash
@@ -65,7 +70,7 @@ cp scripts/statusline-usage.sh ~/.claude/statusline-usage.sh
 chmod +x ~/.claude/statusline-usage.sh
 # in your shell profile
 export PROGRESS_BOARD_URL="https://<your-app>"
-export PROGRESS_BOARD_USAGE_TOKEN="<USAGE_TOKEN>"
+export PROGRESS_BOARD_USAGE_TOKEN="<your usage token from Connect Claude>"
 ```
 and in `~/.claude/settings.json`:
 ```json

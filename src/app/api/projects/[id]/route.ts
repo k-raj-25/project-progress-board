@@ -1,15 +1,18 @@
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { fail, json, parseBody } from "@/lib/api";
-import { serializeCard } from "@/lib/cards";
+import { fail, json, parseBody, requireUser } from "@/lib/api";
+import { ownedProject, serializeCard } from "@/lib/cards";
 import { encrypt } from "@/lib/crypto";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-export async function GET(_req: Request, { params }: Ctx) {
+export async function GET(req: NextRequest, { params }: Ctx) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
-  const project = await db.project.findUnique({
-    where: { id },
+  const project = await db.project.findFirst({
+    where: { id, userId: me.uid },
     include: { cards: { orderBy: { position: "asc" } } },
   });
   if (!project) return fail("Project not found", 404);
@@ -25,20 +28,24 @@ const Patch = z.object({
   routineToken: z.string().trim().nullable().optional(),
 });
 
-export async function PATCH(req: Request, { params }: Ctx) {
+export async function PATCH(req: NextRequest, { params }: Ctx) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
+  if (!(await ownedProject(me.uid, id))) return fail("Project not found", 404);
   const body = await parseBody(req, Patch);
   if ("error" in body) return body.error;
   const { routineToken, ...rest } = body.data;
   const data: Record<string, unknown> = { ...rest };
   if (routineToken !== undefined) data.routineToken = routineToken ? encrypt(routineToken) : null;
-  const project = await db.project.update({ where: { id }, data }).catch(() => null);
-  if (!project) return fail("Project not found", 404);
+  await db.project.update({ where: { id }, data });
   return json({ ok: true });
 }
 
-export async function DELETE(_req: Request, { params }: Ctx) {
+export async function DELETE(req: NextRequest, { params }: Ctx) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const { id } = await params;
-  await db.project.delete({ where: { id } }).catch(() => null);
+  await db.project.deleteMany({ where: { id, userId: me.uid } });
   return json({ ok: true });
 }

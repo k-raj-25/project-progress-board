@@ -1,10 +1,14 @@
+import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { json, parseBody } from "@/lib/api";
+import { json, parseBody, requireUser } from "@/lib/api";
 import { uniqueSlug } from "@/lib/cards";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const projects = await db.project.findMany({
+    where: { userId: me.uid },
     orderBy: { name: "asc" },
     include: { _count: { select: { cards: true } } },
   });
@@ -24,12 +28,20 @@ const Create = z.object({
     .or(z.literal("").transform(() => undefined)),
 });
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const me = await requireUser(req);
+  if ("error" in me) return me.error;
   const body = await parseBody(req, Create);
   if ("error" in body) return body.error;
   const { name, description, repoFullName } = body.data;
   const project = await db.project.create({
-    data: { name, description: description ?? "", repoFullName: repoFullName ?? null, slug: await uniqueSlug(name) },
+    data: {
+      userId: me.uid,
+      name,
+      description: description ?? "",
+      repoFullName: repoFullName ?? null,
+      slug: await uniqueSlug(me.uid, name),
+    },
   });
   return json({ id: project.id, slug: project.slug }, 201);
 }

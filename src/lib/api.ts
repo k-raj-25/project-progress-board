@@ -21,6 +21,16 @@ export async function parseBody<T>(req: Request, schema: ZodSchema<T>): Promise<
   return { data: parsed.data };
 }
 
+/**
+ * The signed-in user's id, or a 401 response. Every board API route goes
+ * through this so one user can never touch another user's data.
+ */
+export async function requireUser(req: NextRequest): Promise<{ uid: string } | { error: Response }> {
+  const token = await userToken(req);
+  if (!token?.uid) return { error: fail("Sign in first", 401) };
+  return { uid: token.uid };
+}
+
 export function boardUrl(req: Request): string {
   return process.env.NEXTAUTH_URL ?? new URL(req.url).origin;
 }

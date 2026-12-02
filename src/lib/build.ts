@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { logActivity, moveCard } from "./cards";
+import { logActivity, moveCard, ownedCard } from "./cards";
 import { buildBrief, fireRoutine, RoutineError } from "./routines";
 
 // The Routines API has no idempotency key, so a second click right after a
@@ -7,8 +7,8 @@ import { buildBrief, fireRoutine, RoutineError } from "./routines";
 const REFIRE_GUARD_MS = 2 * 60 * 1000;
 
 /** Fires the project's routine for a card and moves the card to Building. */
-export async function startBuild(cardId: string, boardUrl: string, force = false) {
-  const card = await db.card.findUnique({ where: { id: cardId }, include: { project: true } });
+export async function startBuild(userId: string, cardId: string, boardUrl: string, force = false) {
+  const card = await ownedCard(userId, cardId);
   if (!card) throw new RoutineError("Card not found", 404);
 
   if (!force && card.buildStartedAt && Date.now() - card.buildStartedAt.getTime() < REFIRE_GUARD_MS) {
