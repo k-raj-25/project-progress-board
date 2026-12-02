@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Stage {
+  BACKLOG
+  READY
+  BUILDING
+  IN_REVIEW
+  DONE
+}
+
+// One row per GitHub account that has signed in. Every project, card and usage
+// report belongs to exactly one user.
+model User {
+  id                String       @id @default(cuid())
+  githubId          String       @unique
+  login             String
+  name              String?
+  image             String?
+  // Per-user secrets. *Hash columns are for lookup (sha256); *Enc columns are
+  // AES-GCM encrypted so the account page can show them again.
+  mcpTokenHash      String       @unique
+  mcpTokenEnc       String
+  usageTokenHash    String       @unique
+  usageTokenEnc     String
+  webhookSecretEnc  String
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  projects          Project[]
+  usage             UsageReport?
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug         String
+  name         String
+  description  String   @default("")
+  repoFullName String? // "owner/name" on GitHub
+  routineId    String? // Claude Code routine id, "trig_..."
+  routineToken String? // encrypted with ENCRYPTION_KEY
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  cards        Card[]
+
+  @@unique([userId, slug])
+}
+
+model Card {
+  // Short global number used as the card's key, e.g. PPB-42. Claude puts it in
+  // PR titles so the GitHub webhook can find the card again.
+  number         Int        @unique @default(autoincrement())
+  id             String     @id @default(cuid())
+  projectId      String
+  project        Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title          String
+  description    String     @default("")
+  acceptance     String     @default("")
+  stage          Stage      @default(BACKLOG)
+  position       Float      @default(0)
+  sessionUrl     String?
+  prUrl          String?
+  buildStartedAt DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+  activity       Activity[]
+
+  @@index([projectId, stage, position])
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  cardId    String
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  actor     String // "you" | "claude" | "github" | "board"
+  message   String
+  createdAt DateTime @default(now())
+
+  @@index([cardId, createdAt])
+}
+
+// Latest usage numbers each user's Claude Code status-line script reported.
+model UsageReport {
+  userId           String    @id
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fiveHourPct      Float?
+  fiveHourResetsAt DateTime?
+  sevenDayPct      Float?
+  sevenDayResetsAt DateTime?
+  reportedAt       DateTime  @default(now())
+}
