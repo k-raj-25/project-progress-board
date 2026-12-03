@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Magnetic } from "./fx/magnetic";
 import { Sparkles } from "./fx/sparkles";
 import { Typewriter } from "./fx/typewriter";
+import { holdFxPause } from "@/lib/fx-pause";
 import { STAGES, STAGE_LABEL, type StageName } from "@/lib/stages";
 import type { ActivityDTO, CardDTO } from "@/lib/types";
 
@@ -64,6 +65,9 @@ export function CardDrawer({
     return () => clearInterval(id);
   }, [card]);
 
+  // Freeze the board's background effects while the drawer is open.
+  useEffect(() => (card ? holdFxPause() : undefined), [card]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -111,7 +115,7 @@ export function CardDrawer({
     <AnimatePresence>
       {card && current && (
         <>
-          <motion.div key="scrim" className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
+          <motion.div key="scrim" className="fixed inset-0 z-40 bg-black/60" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.aside
             key="drawer"
             role="dialog"
@@ -120,7 +124,8 @@ export function CardDrawer({
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: "100%", opacity: 0.6 }}
             transition={{ type: "spring", stiffness: 260, damping: 30 }}
-            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[520px] flex-col border-l border-line bg-ink-2/95 backdrop-blur-2xl"
+            data-fx-live
+            className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[520px] flex-col border-l border-line bg-ink-2 [contain:layout_paint]"
           >
             <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-48 opacity-60" style={{ background: `radial-gradient(80% 100% at 50% 0%, color-mix(in oklab, ${STAGE_VAR[current.stage]} 25%, transparent), transparent)` }} />
 
@@ -188,7 +193,7 @@ export function CardDrawer({
                     disabled={building}
                     className="sheen relative flex w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(110deg,#ff8a3d,#ffb36b_45%,#ff6a3d)] px-4 py-3 text-sm font-semibold text-ink shadow-[0_10px_40px_-10px_#ff8a3d] disabled:opacity-70"
                   >
-                    <Sparkles color="#fff6e0" density={30} speed={0.5} className="rounded-xl" />
+                    <Sparkles color="#fff6e0" density={30} speed={0.5} className="rounded-xl" pausable={false} />
                     {building ? <Loader2 className="relative size-4 animate-spin" /> : <Rocket className="relative size-4" />}
                     <span className="relative">{building ? "Starting Claude…" : !canBuild ? "Set up Claude for this project" : current.stage === "BUILDING" ? "Build again" : "Build with Claude"}</span>
                   </motion.button>
