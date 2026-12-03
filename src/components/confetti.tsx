@@ -25,6 +25,16 @@ function Pieces({ x, y }: { x: number; y: number }) {
   });
   return (
     <div className="pointer-events-none fixed z-[70]" style={{ left: x, top: y }}>
+      {[0, 0.12].map((d) => (
+        <motion.span
+          key={d}
+          className="absolute block rounded-full border-2 border-s-done"
+          style={{ left: -60, top: -60, width: 120, height: 120, boxShadow: "0 0 30px #9cf05a" }}
+          initial={{ scale: 0.1, opacity: 0.9 }}
+          animate={{ scale: 2.6, opacity: 0 }}
+          transition={{ duration: 0.9, delay: d, ease: [0.16, 1, 0.3, 1] }}
+        />
+      ))}
       {pieces.map((p, i) => (
         <motion.span
           key={i}
