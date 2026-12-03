@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { frameLoop } from "@/lib/fx-pause";
 
 type Beam = { x: number; y: number; w: number; len: number; angle: number; speed: number; hue: number; alpha: number; pulse: number };
 
@@ -35,10 +36,10 @@ export function BeamsBackground() {
     let width = 0;
     let height = 0;
     let beams: Beam[] = [];
-    let raf = 0;
 
     const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // The canvas is blurred 28px anyway, so a half-resolution buffer looks the same and costs a quarter.
+      const dpr = 0.5;
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * dpr;
@@ -73,14 +74,14 @@ export function BeamsBackground() {
           if (b.y + b.len < -100) Object.assign(b, makeBeam(width, height));
         }
       }
-      if (!reduce) raf = requestAnimationFrame(draw);
     };
 
     resize();
     draw();
+    const stop = reduce ? () => {} : frameLoop(draw, { fps: 30 });
     window.addEventListener("resize", resize);
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
       window.removeEventListener("resize", resize);
     };
   }, []);

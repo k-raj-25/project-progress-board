@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
+import { holdFxPause } from "@/lib/fx-pause";
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -12,10 +13,13 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
+  // Freeze the board's background effects while the dialog is open.
+  useEffect(() => (open ? holdFxPause() : undefined), [open]);
+
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4">
+        <div data-fx-live className="fixed inset-0 z-50 grid place-items-center p-4">
           <motion.div className="absolute inset-0 bg-black/60 backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.div
             role="dialog"
@@ -24,7 +28,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
             animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
             exit={{ opacity: 0, scale: 0.96, y: 10, filter: "blur(6px)" }}
             transition={{ type: "spring", stiffness: 320, damping: 28 }}
-            className={`relative max-h-[88vh] w-full overflow-y-auto rounded-2xl border border-line-strong bg-ink-2/95 p-6 shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)] backdrop-blur-2xl ${wide ? "max-w-2xl" : "max-w-md"}`}
+            className={`relative max-h-[88vh] w-full overflow-y-auto rounded-2xl border border-line-strong bg-ink-2 p-6 shadow-[0_40px_120px_-20px_rgba(0,0,0,0.9)] ${wide ? "max-w-2xl" : "max-w-md"}`}
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-lg font-semibold tracking-tight">{title}</h2>

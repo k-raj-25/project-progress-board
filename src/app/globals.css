@@ -162,6 +162,15 @@ body {
   to { background-position: 17px 0; }
 }
 
+/* While a drawer or dialog is open, freeze the board's looping effects behind it.
+   Anything marked data-fx-live (the drawer, dialogs) keeps animating. */
+html[data-fx="paused"] .grain::after,
+html[data-fx="paused"] :where(*:not([data-fx-live] *):not([data-fx-live])),
+html[data-fx="paused"] :where(*:not([data-fx-live] *):not([data-fx-live]))::before,
+html[data-fx="paused"] :where(*:not([data-fx-live] *):not([data-fx-live]))::after {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

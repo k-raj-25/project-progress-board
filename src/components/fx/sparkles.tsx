@@ -1,9 +1,23 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { frameLoop } from "@/lib/fx-pause";
 
 /** Floating twinkling particles that fill their parent. */
-export function Sparkles({ color = "#ffd27a", density = 40, speed = 0.35, className = "" }: { color?: string; density?: number; speed?: number; className?: string }) {
+export function Sparkles({
+  color = "#ffd27a",
+  density = 40,
+  speed = 0.35,
+  className = "",
+  pausable = true,
+}: {
+  color?: string;
+  density?: number;
+  speed?: number;
+  className?: string;
+  /** false keeps it running while background effects are paused (e.g. inside the open drawer). */
+  pausable?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -13,7 +27,6 @@ export function Sparkles({ color = "#ffd27a", density = 40, speed = 0.35, classN
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let raf = 0;
     let w = 0;
     let h = 0;
     type P = { x: number; y: number; r: number; vy: number; vx: number; tw: number; ph: number };
@@ -41,6 +54,7 @@ export function Sparkles({ color = "#ffd27a", density = 40, speed = 0.35, classN
     };
     const tick = () => {
       ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = color;
       for (const p of ps) {
         p.ph += p.tw;
         if (!reduce) {
@@ -53,26 +67,28 @@ export function Sparkles({ color = "#ffd27a", density = 40, speed = 0.35, classN
           if (p.x < -4) p.x = w + 4;
           if (p.x > w + 4) p.x = -4;
         }
+        // A faint halo instead of shadowBlur, which is very costly per frame.
         const a = 0.35 + 0.65 * Math.abs(Math.sin(p.ph));
+        ctx.globalAlpha = a * 0.25;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2);
+        ctx.fill();
         ctx.globalAlpha = a;
-        ctx.fillStyle = color;
-        ctx.shadowColor = color;
-        ctx.shadowBlur = 6;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
       }
-      if (!reduce) raf = requestAnimationFrame(tick);
     };
     resize();
     tick();
+    const stop = reduce ? () => {} : frameLoop(tick, { fps: 30, pausable });
     const ro = new ResizeObserver(resize);
     ro.observe(parent);
     return () => {
-      cancelAnimationFrame(raf);
+      stop();
       ro.disconnect();
     };
-  }, [color, density, speed]);
+  }, [color, density, speed, pausable]);
 
   return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 ${className}`} />;
 }
