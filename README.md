@@ -54,13 +54,26 @@ Tools: `list_projects`, `list_cards`, `get_card`, `create_card`, `update_card`,
 for dark mode to Shopfront and start building it" from any Claude chat.
 
 ### 2. A routine per project
-Open a project's settings on the board and follow the three steps there:
-create a routine at [claude.ai/code/routines](https://claude.ai/code/routines)
-on the repo with the Progress Board connector attached, paste the suggested
-prompt, add an **API** trigger, and paste its `trig_…` id and token back into
-the board. Tokens are stored encrypted (AES-256-GCM).
+The board must have a public URL first (deployed, or a tunnel; see "Run it
+locally" step 5). Then open a project's settings on the board (gear icon). It
+walks you through these steps with copy buttons:
 
-The repo must be on GitHub with the Claude GitHub App installed.
+1. Open [claude.ai/code/routines](https://claude.ai/code/routines) and click
+   **New**. The **New scheduled task** window opens.
+2. **Name:** `Build cards · <project name>`.
+3. **Instructions:** paste the prompt from the board's settings window.
+4. **Trigger:** click **+** on the right of the Trigger row and choose **API**.
+   Remove the Schedule trigger if you can (a scheduled run has no card, so
+   Claude stops). Note the `trig_…` id and click **Generate token**; the token
+   is shown once. If they only appear after saving, create the task first and
+   open it again.
+5. **Repository:** pick the project's repo from the dropdown.
+6. **Advanced settings → Connectors:** switch on **Progress Board**.
+7. Click **Create**, then paste the `trig_…` id and the token into the board's
+   project settings and click **Save settings**.
+
+Tokens are stored encrypted (AES-256-GCM). The repo must be on GitHub with the
+Claude GitHub App installed.
 
 ### 3. Optional GitHub webhook
 Repo → Settings → Webhooks → Add: your webhook URL and secret from Connect
