@@ -11,5 +11,5 @@ scheduled run), stop without changing anything. For that card:
 4. Open a pull request whose title starts with the card key in brackets, e.g. "[PPB-42] Add CSV export".
    Summarise what changed and how you checked it.
 5. With the Progress Board connector: leave short notes with comment_on_card as you go,
-   and call move_card(<key>, "IN_REVIEW") once the PR is open. If you are blocked,
+   and call move_card(<key>, "IN_REVIEW") with pr_url set to the PR link once the PR is open. If you are blocked,
    call move_card(<key>, "READY") with a note explaining what you need.`;

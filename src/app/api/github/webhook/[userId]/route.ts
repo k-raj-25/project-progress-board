@@ -39,7 +39,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
   if (event === "ping") return json({ ok: true });
   if (event !== "pull_request") return json({ ignored: event });
 
-  const payload = JSON.parse(raw) as PullRequestEvent;
+  // GitHub's default content type is form-encoded (payload=<json>); accept both.
+  const isForm = (req.headers.get("content-type") ?? "").includes("application/x-www-form-urlencoded");
+  let payload: PullRequestEvent;
+  try {
+    payload = JSON.parse(isForm ? (new URLSearchParams(raw).get("payload") ?? "") : raw) as PullRequestEvent;
+  } catch {
+    return fail("Body is not a GitHub pull_request payload", 400);
+  }
   const pr = payload.pull_request;
   const number = findCardNumber(pr.title) ?? findCardNumber(pr.head.ref) ?? findCardNumber(pr.body);
   if (number === null) return json({ ignored: "no card key" });

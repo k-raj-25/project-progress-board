@@ -65,7 +65,12 @@ const TOOLS = [
     description: `Move a card to another pipeline stage (${stageList}). Add a note saying why.`,
     inputSchema: {
       type: "object",
-      properties: { card: str("Card key like PPB-42"), stage: str(`One of ${stageList}`), note: str("Why it moved, e.g. 'PR #12 opened'") },
+      properties: {
+        card: str("Card key like PPB-42"),
+        stage: str(`One of ${stageList}`),
+        note: str("Why it moved, e.g. 'PR #12 opened'"),
+        pr_url: str("Link to the pull request, when there is one"),
+      },
       required: ["card", "stage"],
     },
   },
@@ -80,6 +85,9 @@ const TOOLS = [
     inputSchema: { type: "object", properties: { card: str("Card key like PPB-42") }, required: ["card"] },
   },
 ];
+
+/** First GitHub pull request link in a piece of text, so the card can show it. */
+const findPrUrl = (text?: string) => text?.match(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/)?.[0];
 
 const ok = (data: unknown): ToolResult => ({ content: [{ type: "text", text: typeof data === "string" ? data : JSON.stringify(data, null, 2) }] });
 const err = (message: string): ToolResult => ({ content: [{ type: "text", text: message }], isError: true });
@@ -147,13 +155,16 @@ async function callTool(userId: string, name: string, a: Record<string, unknown>
     case "move_card": {
       const card = await needCard();
       const stage = needStage();
-      await moveCard(card, stage, "claude", { note: s("note") });
+      const prUrl = s("pr_url") ?? findPrUrl(s("note"));
+      await moveCard(card, stage, "claude", { note: s("note"), extra: prUrl ? { prUrl } : undefined });
       return ok(`${cardKey(card.number)} is now in ${STAGE_LABEL[stage]}.`);
     }
     case "comment_on_card": {
       const card = await needCard();
       if (!s("message")?.trim()) throw new Error("message is required");
       await logActivity(card.id, "claude", s("message")!.trim().slice(0, 4000));
+      const prUrl = findPrUrl(s("message"));
+      if (prUrl && !card.prUrl) await db.card.update({ where: { id: card.id }, data: { prUrl } });
       return ok(`Noted on ${cardKey(card.number)}.`);
     }
     case "start_build": {
