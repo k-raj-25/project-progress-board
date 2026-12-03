@@ -173,3 +173,46 @@ body {
 @keyframes sheen-text {
   to { background-position: -200% 0; }
 }
+
+/* ---------- Glowing Effect (from 21st.dev / Aceternity) ---------- */
+.glow-fx-ring::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--bw));
+  border-radius: inherit;
+  border: var(--bw) solid transparent;
+  background: var(--gradient);
+  background-attachment: fixed;
+  opacity: var(--active);
+  transition: opacity 0.3s;
+  mask-clip: padding-box, border-box;
+  mask-composite: intersect;
+  mask-image: linear-gradient(#0000, #0000),
+    conic-gradient(from calc((var(--start) - var(--spread)) * 1deg), #00000000 0deg, #fff, #00000000 calc(var(--spread) * 2deg));
+}
+
+/* Scanner sweeping down a card while Claude builds it */
+.scanline {
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--s-building) 28%, transparent) 60%, color-mix(in oklab, #ffd27a 55%, transparent) 95%, transparent);
+  animation: scan 2.8s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+@keyframes scan {
+  0% { transform: translateY(-110%); opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(600%); opacity: 0; }
+}
+
+/* Gradient that drifts through the stage colours, for the big project title */
+.title-aurora {
+  background: linear-gradient(100deg, #eceef5 0%, #eceef5 30%, #38c8ff 45%, #ff8a3d 55%, #b18cff 65%, #eceef5 80%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: title-drift 9s ease-in-out infinite;
+}
+@keyframes title-drift {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0% 0; }
+}

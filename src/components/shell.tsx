@@ -1,10 +1,10 @@
 "use client";
 
-import { Command, FolderKanban, Github, KeyRound, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
+import { Command, Droplets, FolderKanban, Github, KeyRound, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { CardDTO, ProjectDetail, ProjectSummary } from "@/lib/types";
 import { BeamsBackground } from "./beams-background";
 import { Board } from "./board";
@@ -16,23 +16,16 @@ import { ProjectSettings } from "./project-settings";
 import { AccountDialog } from "./account-dialog";
 import type { AccountInfo } from "@/lib/users";
 import { UsageGauges, type Usage } from "./usage-gauges";
+import { LiquidCursor } from "./fx/liquid-cursor";
+import { Magnetic } from "./fx/magnetic";
+import { ScrambleText } from "./fx/scramble-text";
+import { Spotlight } from "./fx/spotlight";
 
 function AnimatedTitle({ text }: { text: string }) {
   return (
-    <h1 className="truncate text-3xl font-semibold tracking-tight md:text-[42px] md:leading-[1.05]" aria-label={text}>
-      {text.split("").map((ch, i) => (
-        <motion.span
-          key={`${text}-${i}`}
-          aria-hidden
-          className="inline-block whitespace-pre"
-          initial={{ opacity: 0, y: "0.5em", filter: "blur(8px)" }}
-          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          transition={{ delay: 0.015 * i, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {ch}
-        </motion.span>
-      ))}
-    </h1>
+    <motion.div initial={{ opacity: 0, y: 14, filter: "blur(10px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
+      <ScrambleText as="h1" text={text} replayOnHover speed={24} stagger={1.6} className="title-aurora block truncate text-3xl font-semibold tracking-tight md:text-[46px] md:leading-[1.05]" />
+    </motion.div>
   );
 }
 
@@ -45,6 +38,8 @@ function Sidebar({
   onPick,
   onPalette,
   onAccount,
+  trail,
+  onTrail,
 }: {
   projects: ProjectSummary[];
   activeSlug: string | null;
@@ -54,6 +49,8 @@ function Sidebar({
   onPick: (slug: string) => void;
   onPalette: () => void;
   onAccount: () => void;
+  trail: boolean;
+  onTrail: () => void;
 }) {
   return (
     <div className="flex h-full flex-col gap-4 p-4">
@@ -97,7 +94,7 @@ function Sidebar({
               {active && <motion.span layoutId="proj-active" className="absolute inset-0 rounded-xl border border-line-strong bg-panel-strong" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
               <FolderKanban className={`relative size-4 shrink-0 transition-colors ${active ? "text-s-ready" : "text-faint group-hover:text-muted"}`} />
               <span className="relative min-w-0 flex-1">
-                <span className={`block truncate text-[13px] ${active ? "text-text" : "text-muted group-hover:text-text"}`}>{p.name}</span>
+                <ScrambleText text={p.name} replayOnHover speed={22} stagger={1.2} className={`block truncate text-[13px] ${active ? "text-text" : "text-muted group-hover:text-text"}`} />
               </span>
               {p.building > 0 && (
                 <span className="relative flex size-2" title={`${p.building} building`}>
@@ -117,7 +114,10 @@ function Sidebar({
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar */}
         {user.image ? <img src={user.image} alt="" className="size-6 rounded-full" /> : <Github className="size-5 text-muted" />}
         <span className="truncate text-xs text-muted">{user.login}</span>
-        <button onClick={onAccount} className="ml-auto rounded-md p-1 text-faint hover:text-text" aria-label="Connect Claude" title="Connect Claude">
+        <button onClick={onTrail} className={`ml-auto rounded-md p-1 hover:text-text ${trail ? "text-s-ready" : "text-faint"}`} aria-label="Liquid cursor trail" aria-pressed={trail} title={trail ? "Turn off cursor trail" : "Turn on cursor trail"}>
+          <Droplets className="size-3.5" />
+        </button>
+        <button onClick={onAccount} className=" rounded-md p-1 text-faint hover:text-text" aria-label="Connect Claude" title="Connect Claude">
           <KeyRound className="size-3.5" />
         </button>
         <button onClick={() => signOut({ callbackUrl: "/signin" })} className="rounded-md p-1 text-faint hover:text-text" aria-label="Sign out">
@@ -150,6 +150,19 @@ export function Shell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [trail, setTrail] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("pb-trail") === "off") setTrail(false);
+    } catch {}
+  }, []);
+  const toggleTrail = () =>
+    setTrail((t) => {
+      try {
+        localStorage.setItem("pb-trail", t ? "off" : "on");
+      } catch {}
+      return !t;
+    });
   const [refreshKey, setRefreshKey] = useState(0);
 
   const pick = useCallback(
@@ -170,12 +183,14 @@ export function Shell({
   const memoCards = useMemo(() => cards, [cards]);
 
   const sidebar = (
-    <Sidebar projects={projects} activeSlug={project?.slug ?? null} usage={usage} user={user} onNew={() => setNewOpen(true)} onPick={pick} onPalette={() => setPaletteOpen(true)} onAccount={() => (setNavOpen(false), setAccountOpen(true))} />
+    <Sidebar projects={projects} activeSlug={project?.slug ?? null} usage={usage} user={user} onNew={() => setNewOpen(true)} onPick={pick} onPalette={() => setPaletteOpen(true)} onAccount={() => (setNavOpen(false), setAccountOpen(true))} trail={trail} onTrail={toggleTrail} />
   );
 
   return (
     <ConfettiProvider>
       <BeamsBackground />
+      <Spotlight />
+      <LiquidCursor enabled={trail} />
       <div className="flex h-dvh">
         <aside className="hidden w-[272px] shrink-0 border-r border-line bg-ink/40 backdrop-blur-xl md:block">{sidebar}</aside>
 
@@ -239,9 +254,11 @@ export function Shell({
                         <motion.div className="h-full rounded-full bg-[linear-gradient(90deg,var(--s-ready),var(--s-done))]" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }} />
                       </div>
                     </div>
+                    <Magnetic strength={0.4}>
                     <motion.button whileHover={{ rotate: 45 }} whileTap={{ scale: 0.9 }} onClick={() => setSettingsOpen(true)} className="rounded-xl border border-line bg-panel p-2.5 text-muted hover:text-text" aria-label="Project settings">
                       <Settings2 className="size-4" />
                     </motion.button>
+                    </Magnetic>
                   </div>
                 </div>
               </header>
@@ -272,9 +289,11 @@ export function Shell({
                 </motion.div>
                 <h1 className="text-3xl font-semibold tracking-tight">Start your first project</h1>
                 <p className="mt-2 text-sm text-muted">Import a GitHub repo, add feature cards, and let Claude build them while you watch the pipeline move.</p>
-                <button onClick={() => setNewOpen(true)} className="sheen mt-6 inline-flex items-center gap-2 rounded-xl bg-text px-5 py-3 text-sm font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-[0.97]">
+                <Magnetic className="mt-6 inline-block" strength={0.35}>
+                <button onClick={() => setNewOpen(true)} className="sheen inline-flex items-center gap-2 rounded-xl bg-text px-5 py-3 text-sm font-semibold text-ink transition-transform hover:scale-[1.03] active:scale-[0.97]">
                   <Plus className="size-4" /> New project
                 </button>
+                </Magnetic>
               </motion.div>
             </div>
           )}

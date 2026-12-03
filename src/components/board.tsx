@@ -21,6 +21,8 @@ import { STAGES, STAGE_LABEL, type StageName } from "@/lib/stages";
 import type { CardDTO } from "@/lib/types";
 import { CardFace, SortableCard } from "./card-tile";
 import { useConfetti } from "./confetti";
+import { GlowingEffect } from "./fx/glowing-effect";
+import { Sparkles } from "./fx/sparkles";
 
 type Columns = Record<StageName, CardDTO[]>;
 
@@ -30,6 +32,14 @@ const STAGE_VAR: Record<StageName, string> = {
   BUILDING: "var(--s-building)",
   IN_REVIEW: "var(--s-review)",
   DONE: "var(--s-done)",
+};
+
+const STAGE_HEX: Record<StageName, string> = {
+  BACKLOG: "#8b93b8",
+  READY: "#38c8ff",
+  BUILDING: "#ff8a3d",
+  IN_REVIEW: "#b18cff",
+  DONE: "#9cf05a",
 };
 
 const STAGE_HINT: Record<StageName, string> = {
@@ -102,6 +112,7 @@ function Lane({
   return (
     <motion.section
       data-lane={stage}
+      data-lane-color={STAGE_HEX[stage]}
       initial={{ opacity: 0, y: 24 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.06 * index, duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
@@ -129,6 +140,9 @@ function Lane({
           boxShadow: isOver ? `0 0 0 1px ${color}, 0 0 40px -10px ${color}` : undefined,
         }}
       >
+        <GlowingEffect tint={STAGE_HEX[stage]} spread={18} proximity={0} inactiveZone={0.2} borderWidth={1} movementDuration={2.4} />
+        {stage === "BUILDING" && cards.length > 0 && <Sparkles color="#ffb36b" density={14} speed={0.25} className="rounded-2xl opacity-70" />}
+        {stage === "DONE" && cards.length > 0 && <Sparkles color="#9cf05a" density={5} speed={0.15} className="rounded-2xl opacity-50" />}
         <SortableContext items={cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           <AnimatePresence initial={false}>
             {cards.map((c) => (

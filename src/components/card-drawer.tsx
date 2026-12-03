@@ -2,7 +2,10 @@
 
 import { Bot, GitPullRequest, Github, Loader2, Rocket, SquareArrowOutUpRight, Trash2, User, X, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Magnetic } from "./fx/magnetic";
+import { Sparkles } from "./fx/sparkles";
+import { Typewriter } from "./fx/typewriter";
 import { STAGES, STAGE_LABEL, type StageName } from "@/lib/stages";
 import type { ActivityDTO, CardDTO } from "@/lib/types";
 
@@ -38,11 +41,14 @@ export function CardDrawer({
   const [building, setBuilding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Activity that arrives while the drawer is open gets typed out live.
+  const seen = useRef<Set<string> | null>(null);
 
   const load = async (id: string) => {
     const res = await fetch(`/api/cards/${id}`, { cache: "no-store" });
     if (!res.ok) return;
     const d = await res.json();
+    if (!seen.current) seen.current = new Set((d.activity as ActivityDTO[]).map((a) => a.id));
     setDetail(d);
     return d as CardDTO;
   };
@@ -50,6 +56,7 @@ export function CardDrawer({
   useEffect(() => {
     setError(null);
     setConfirmDelete(false);
+    seen.current = null;
     if (!card) return setDetail(null);
     setDraft({ title: card.title, description: card.description, acceptance: card.acceptance });
     void load(card.id);
@@ -173,6 +180,7 @@ export function CardDrawer({
 
                 {/* Build */}
                 <motion.div variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }} className="mt-6">
+                  <Magnetic strength={0.12}>
                   <motion.button
                     whileHover={{ scale: 1.015 }}
                     whileTap={{ scale: 0.97 }}
@@ -180,9 +188,11 @@ export function CardDrawer({
                     disabled={building}
                     className="sheen relative flex w-full items-center justify-center gap-2 rounded-xl bg-[linear-gradient(110deg,#ff8a3d,#ffb36b_45%,#ff6a3d)] px-4 py-3 text-sm font-semibold text-ink shadow-[0_10px_40px_-10px_#ff8a3d] disabled:opacity-70"
                   >
-                    {building ? <Loader2 className="size-4 animate-spin" /> : <Rocket className="size-4" />}
-                    {building ? "Starting Claude…" : !canBuild ? "Set up Claude for this project" : current.stage === "BUILDING" ? "Build again" : "Build with Claude"}
+                    <Sparkles color="#fff6e0" density={30} speed={0.5} className="rounded-xl" />
+                    {building ? <Loader2 className="relative size-4 animate-spin" /> : <Rocket className="relative size-4" />}
+                    <span className="relative">{building ? "Starting Claude…" : !canBuild ? "Set up Claude for this project" : current.stage === "BUILDING" ? "Build again" : "Build with Claude"}</span>
                   </motion.button>
+                  </Magnetic>
                   <AnimatePresence>
                     {error && (
                       <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-2 text-xs text-danger">
@@ -217,7 +227,7 @@ export function CardDrawer({
                               <Icon className="size-3" />
                             </span>
                             <div className="min-w-0 pt-0.5">
-                              <p className="break-words text-[13px] leading-snug">{a.message}</p>
+                              <p className="break-words text-[13px] leading-snug">{seen.current && !seen.current.has(a.id) ? <Typewriter text={a.message} /> : a.message}</p>
                               <p className="mt-0.5 text-[10.5px] text-faint">
                                 {a.actor} · {when(a.at)}
                               </p>
