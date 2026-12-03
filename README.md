@@ -78,13 +78,70 @@ and in `~/.claude/settings.json`:
 ```
 Needs `jq` and `curl`. Usage appears for Pro and Max plans after Claude Code's first response in a session.
 
-## Local development
+## Run it locally
+
+### 1. Prerequisites
+- Node.js 20 or newer (`node -v`)
+- Postgres 14 or newer. The quickest way is Docker:
+  ```bash
+  docker run -d --name board-db -p 5432:5432 \
+    -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=board postgres:16
+  ```
+  A free [Neon](https://neon.tech) database works too.
+
+### 2. A GitHub OAuth app for localhost
+GitHub → Settings → Developer settings → OAuth Apps → **New OAuth App**:
+- Homepage URL: `http://localhost:3000`
+- Authorization callback URL: `http://localhost:3000/api/auth/callback/github`
+
+Copy the Client ID, then generate and copy a client secret.
+
+### 3. Environment
 ```bash
-cp .env.example .env.local   # fill in values; a local Postgres works fine
-npm install
-npx prisma migrate dev
-npm run dev
+git clone https://github.com/k-raj-25/project-progress-board
+cd project-progress-board
+cp .env.example .env
 ```
+Fill in `.env`. Use `.env`, not `.env.local`, because Prisma only reads `.env`:
+```bash
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/board"
+DIRECT_URL="postgresql://postgres:postgres@localhost:5432/board"
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="<openssl rand -base64 32>"
+GITHUB_ID="<client id>"
+GITHUB_SECRET="<client secret>"
+ALLOWED_GITHUB_LOGINS=""   # optional, e.g. "k-raj-25"
+ENCRYPTION_KEY="<openssl rand -base64 32>"
+```
+
+### 4. Install, create the tables, start
+```bash
+npm install
+npx prisma migrate dev     # creates the tables
+npm run dev                # http://localhost:3000
+```
+Sign in with GitHub, then import a repo as your first project.
+
+### 5. Connect Claude while running locally
+- **Claude Code on the same machine:** open **Connect Claude** (key icon in the
+  sidebar) and run the `claude mcp add …` command it shows. Claude Code can then
+  list, create and move your cards.
+- **Usage gauges:** follow "Usage widget" above, with `PROGRESS_BOARD_URL="http://localhost:3000"`.
+- **claude.ai connectors, routines and GitHub webhooks** run in the cloud and
+  can't reach `localhost`. To try them locally, expose the board with a tunnel
+  such as `npx cloudflared tunnel --url http://localhost:3000` or `ngrok http 3000`.
+  Then set `NEXTAUTH_URL` to the tunnel URL, add that URL's callback to your
+  OAuth app, and restart `npm run dev`. The Connect Claude links then use the
+  public URL.
+
+### Useful commands
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
+| `npx prisma studio` | Browse the database in your browser |
+| `npm run build:local && npm start` | Production build without running migrations |
 
 ## Stack
 Next.js 15 (App Router) · Prisma + Postgres · NextAuth (GitHub) · dnd-kit · Motion · Tailwind CSS 4.
