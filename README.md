@@ -1,3 +1,5 @@
+<p><img src="docs/brand/pb-horizontal-on-light.svg#gh-light-mode-only" alt="Progress Board" height="56"><img src="docs/brand/pb-horizontal-on-dark.svg#gh-dark-mode-only" alt="Progress Board" height="56"></p>
+
 # Progress Board
 
 A kanban-style feature pipeline where Claude does the building. Each project

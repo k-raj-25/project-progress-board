@@ -6,6 +6,6 @@ export default withAuth({ pages: { signIn: "/signin" } });
 // machine endpoints, which check their own bearer token or signature.
 export const config = {
   matcher: [
-    "/((?!signin|api/auth|api/mcp|api/usage|api/github/webhook|_next/static|_next/image|favicon.ico|icon.svg).*)",
+    "/((?!signin|api/auth|api/mcp|api/usage|api/github/webhook|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|manifest.webmanifest|brand/).*)",
   ],
 };
