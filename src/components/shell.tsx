@@ -20,6 +20,7 @@ import { LiquidCursor } from "./fx/liquid-cursor";
 import { Magnetic } from "./fx/magnetic";
 import { ScrambleText } from "./fx/scramble-text";
 import { Spotlight } from "./fx/spotlight";
+import { LogoMark, LogoTile } from "./logo";
 
 function AnimatedTitle({ text }: { text: string }) {
   return (
@@ -55,10 +56,8 @@ function Sidebar({
   return (
     <div className="flex h-full flex-col gap-4 p-4">
       <div className="flex items-center gap-2.5 px-1">
-        <motion.div initial={{ rotate: -20, scale: 0.6, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }} className="flex h-8 items-end gap-[3px] rounded-lg border border-line bg-ink-2 px-1.5 pb-1.5">
-          {["var(--s-ready)", "var(--s-building)", "var(--s-done)"].map((c, i) => (
-            <motion.span key={c} className="w-1.5 rounded-sm" style={{ background: c }} animate={{ height: [8, 16 - i * 4, 8] }} transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.3, ease: "easeInOut" }} />
-          ))}
+        <motion.div initial={{ rotate: -20, scale: 0.6, opacity: 0 }} animate={{ rotate: 0, scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 260, damping: 16 }}>
+          <LogoTile size={34} animated />
         </motion.div>
         <div>
           <p className="text-sm font-semibold leading-none">Progress Board</p>
@@ -213,6 +212,7 @@ export function Shell({
             <button onClick={() => setNavOpen(true)} className="rounded-md p-1 text-muted" aria-label="Open menu">
               <Menu className="size-5" />
             </button>
+            <LogoTile size={26} />
             <span className="text-sm font-semibold">Progress Board</span>
           </div>
 
@@ -282,10 +282,8 @@ export function Shell({
           ) : (
             <div className="grid flex-1 place-items-center p-8">
               <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className="max-w-md text-center">
-                <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="mx-auto mb-6 flex h-20 w-28 items-end justify-center gap-2 rounded-2xl border border-line bg-panel p-3 backdrop-blur-xl">
-                  {["var(--s-backlog)", "var(--s-ready)", "var(--s-building)", "var(--s-review)", "var(--s-done)"].map((c, i) => (
-                    <motion.span key={c} className="w-3 rounded" style={{ background: c, boxShadow: `0 0 14px ${c}` }} animate={{ height: [14, 40 - i * 4, 14] }} transition={{ duration: 2, repeat: Infinity, delay: i * 0.15 }} />
-                  ))}
+                <motion.div animate={{ y: [0, -8, 0] }} transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }} className="mx-auto mb-6 grid size-24 place-items-center rounded-3xl border border-line bg-panel backdrop-blur-xl">
+                  <LogoMark size={64} animated glow />
                 </motion.div>
                 <h1 className="text-3xl font-semibold tracking-tight">Start your first project</h1>
                 <p className="mt-2 text-sm text-muted">Import a GitHub repo, add feature cards, and let Claude build them while you watch the pipeline move.</p>
