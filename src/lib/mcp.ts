@@ -223,5 +223,8 @@ export async function handleMcp(req: Request, userId: string, boardUrl: string):
   const results = (await Promise.all(batch.map((m) => handleOne(m, userId, boardUrl)))).filter(Boolean);
   debugLog(req, batch, results);
   if (results.length === 0) return new Response(null, { status: 202 });
-  return Response.json(Array.isArray(body) ? results : results[0]);
+  // Stateless server, but some clients expect a session id after initialize. Any value works on later calls.
+  const isInit = batch.some((m) => m.method === "initialize");
+  const headers = isInit ? { "mcp-session-id": crypto.randomUUID() } : undefined;
+  return Response.json(Array.isArray(body) ? results : results[0], { headers });
 }
