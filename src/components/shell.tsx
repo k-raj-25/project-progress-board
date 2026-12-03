@@ -1,10 +1,10 @@
 "use client";
 
-import { Command, Droplets, FolderKanban, Github, KeyRound, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
+import { Command, FolderKanban, Github, KeyRound, LogOut, Menu, Plus, Settings2, X } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CardDTO, ProjectDetail, ProjectSummary } from "@/lib/types";
 import { BeamsBackground } from "./beams-background";
 import { Board } from "./board";
@@ -16,10 +16,8 @@ import { ProjectSettings } from "./project-settings";
 import { AccountDialog } from "./account-dialog";
 import type { AccountInfo } from "@/lib/users";
 import { UsageGauges, type Usage } from "./usage-gauges";
-import { LiquidCursor } from "./fx/liquid-cursor";
 import { Magnetic } from "./fx/magnetic";
 import { ScrambleText } from "./fx/scramble-text";
-import { Spotlight } from "./fx/spotlight";
 import { LogoMark, LogoTile } from "./logo";
 
 function AnimatedTitle({ text }: { text: string }) {
@@ -39,8 +37,6 @@ function Sidebar({
   onPick,
   onPalette,
   onAccount,
-  trail,
-  onTrail,
 }: {
   projects: ProjectSummary[];
   activeSlug: string | null;
@@ -50,8 +46,6 @@ function Sidebar({
   onPick: (slug: string) => void;
   onPalette: () => void;
   onAccount: () => void;
-  trail: boolean;
-  onTrail: () => void;
 }) {
   return (
     <div className="flex h-full flex-col gap-4 p-4">
@@ -113,10 +107,7 @@ function Sidebar({
         {/* eslint-disable-next-line @next/next/no-img-element -- tiny GitHub avatar */}
         {user.image ? <img src={user.image} alt="" className="size-6 rounded-full" /> : <Github className="size-5 text-muted" />}
         <span className="truncate text-xs text-muted">{user.login}</span>
-        <button onClick={onTrail} className={`ml-auto rounded-md p-1 hover:text-text ${trail ? "text-s-ready" : "text-faint"}`} aria-label="Liquid cursor trail" aria-pressed={trail} title={trail ? "Turn off cursor trail" : "Turn on cursor trail"}>
-          <Droplets className="size-3.5" />
-        </button>
-        <button onClick={onAccount} className=" rounded-md p-1 text-faint hover:text-text" aria-label="Connect Claude" title="Connect Claude">
+        <button onClick={onAccount} className="ml-auto  rounded-md p-1 text-faint hover:text-text" aria-label="Connect Claude" title="Connect Claude">
           <KeyRound className="size-3.5" />
         </button>
         <button onClick={() => signOut({ callbackUrl: "/signin" })} className="rounded-md p-1 text-faint hover:text-text" aria-label="Sign out">
@@ -149,19 +140,6 @@ export function Shell({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [trail, setTrail] = useState(true);
-  useEffect(() => {
-    try {
-      if (localStorage.getItem("pb-trail") === "off") setTrail(false);
-    } catch {}
-  }, []);
-  const toggleTrail = () =>
-    setTrail((t) => {
-      try {
-        localStorage.setItem("pb-trail", t ? "off" : "on");
-      } catch {}
-      return !t;
-    });
   const [refreshKey, setRefreshKey] = useState(0);
 
   const pick = useCallback(
@@ -182,14 +160,12 @@ export function Shell({
   const memoCards = useMemo(() => cards, [cards]);
 
   const sidebar = (
-    <Sidebar projects={projects} activeSlug={project?.slug ?? null} usage={usage} user={user} onNew={() => setNewOpen(true)} onPick={pick} onPalette={() => setPaletteOpen(true)} onAccount={() => (setNavOpen(false), setAccountOpen(true))} trail={trail} onTrail={toggleTrail} />
+    <Sidebar projects={projects} activeSlug={project?.slug ?? null} usage={usage} user={user} onNew={() => setNewOpen(true)} onPick={pick} onPalette={() => setPaletteOpen(true)} onAccount={() => (setNavOpen(false), setAccountOpen(true))} />
   );
 
   return (
     <ConfettiProvider>
       <BeamsBackground />
-      <Spotlight />
-      <LiquidCursor enabled={trail} />
       <div className="flex h-dvh">
         <aside className="hidden w-[272px] shrink-0 border-r border-line bg-ink/40 backdrop-blur-xl md:block">{sidebar}</aside>
 
