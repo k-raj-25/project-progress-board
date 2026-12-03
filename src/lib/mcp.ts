@@ -11,7 +11,7 @@ type JsonRpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; pa
 type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
 const SERVER_INFO = { name: "progress-board", title: "Progress Board", version: "0.1.0" };
-const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 const stageList = STAGES.join(", ");
 const str = (description: string) => ({ type: "string", description });
@@ -202,7 +202,17 @@ async function handleOne(msg: JsonRpc, userId: string, boardUrl: string): Promis
 }
 
 /** Handles one MCP request on behalf of `userId`; every tool only sees that user's data. */
+/** In development, print each MCP exchange so connector problems are visible in the `npm run dev` terminal. */
+function debugLog(req: Request, batch: JsonRpc[], results: unknown[]) {
+  if (process.env.NODE_ENV === "production" && !process.env.MCP_DEBUG) return;
+  const h = (k: string) => req.headers.get(k) ?? "-";
+  const msgs = batch.map((m) => `${m.method}#${m.id ?? "notif"}${m.method === "initialize" ? ` v=${String(m.params?.protocolVersion)}` : ""}`).join(", ");
+  console.log(`[mcp] ${msgs} | accept=${h("accept")} | proto=${h("mcp-protocol-version")} | session=${h("mcp-session-id")} | ua=${h("user-agent")}`);
+  console.log(`[mcp] reply ${results.length ? JSON.stringify(results).slice(0, 300) : "202 (no body)"}`);
+}
+
 export async function handleMcp(req: Request, userId: string, boardUrl: string): Promise<Response> {
+  if (req.method !== "POST") console.log(`[mcp] ${req.method} accept=${req.headers.get("accept") ?? "-"} ua=${req.headers.get("user-agent") ?? "-"}`);
   if (req.method === "GET") return new Response("This MCP server does not stream; use POST.", { status: 405, headers: { allow: "POST" } });
   if (req.method === "DELETE") return new Response(null, { status: 204 });
 
@@ -211,6 +221,7 @@ export async function handleMcp(req: Request, userId: string, boardUrl: string):
 
   const batch = Array.isArray(body) ? body : [body];
   const results = (await Promise.all(batch.map((m) => handleOne(m, userId, boardUrl)))).filter(Boolean);
+  debugLog(req, batch, results);
   if (results.length === 0) return new Response(null, { status: 202 });
   return Response.json(Array.isArray(body) ? results : results[0]);
 }
