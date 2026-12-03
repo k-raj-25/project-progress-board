@@ -4,7 +4,8 @@ import { RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { AccountInfo } from "@/lib/users";
 import { Modal } from "./modal";
-import { CopyBox } from "./project-settings";
+import { CopyBox } from "./copy-box";
+import { LocalhostWarning } from "./localhost-warning";
 
 function Section({ title, children, onRotate, rotating }: { title: string; children: React.ReactNode; onRotate: () => void; rotating: boolean }) {
   const [confirm, setConfirm] = useState(false);
@@ -55,6 +56,7 @@ export function AccountDialog({ open, onClose, initial }: { open: boolean; onClo
   return (
     <Modal open={open} onClose={onClose} title="Connect Claude" wide>
       <p className="mb-4 text-xs leading-relaxed text-muted">These links and tokens are yours alone. They only reach your projects. Keep them private, and regenerate one if it leaks.</p>
+      <LocalhostWarning url={info.mcpUrl} />
       <div className="space-y-3">
         <Section title="Progress Board connector" onRotate={() => rotate("mcp")} rotating={rotating === "mcp"}>
           <p>In claude.ai, open Settings → Connectors → Add custom connector and paste this link. Then attach it to your routines so Claude can move cards.</p>

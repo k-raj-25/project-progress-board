@@ -2,7 +2,8 @@
 export const ROUTINE_PROMPT = `You build features for this repository from cards on my Progress Board.
 
 Each run's input text describes exactly one card: its key (like PPB-42), title,
-description and acceptance criteria. For that card:
+description and acceptance criteria. If the input has no card (for example a
+scheduled run), stop without changing anything. For that card:
 
 1. Read the codebase and plan the smallest change that meets the acceptance criteria.
 2. Create a branch named after the card key, implement the feature, and add or update tests.

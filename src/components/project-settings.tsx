@@ -1,35 +1,29 @@
 "use client";
 
-import { Check, Copy, KeyRound, Trash2 } from "lucide-react";
+import { ExternalLink, KeyRound, Trash2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ROUTINE_PROMPT } from "@/lib/routine-prompt";
 import type { ProjectDetail } from "@/lib/types";
 import type { AccountInfo } from "@/lib/users";
+import { CopyBox } from "./copy-box";
+import { LocalhostWarning } from "./localhost-warning";
 import { Field, Modal, inputCls, primaryBtn } from "./modal";
 
-export function CopyBox({ value, mono = true, multiline }: { value: string; mono?: boolean; multiline?: boolean }) {
-  const [done, setDone] = useState(false);
+export { CopyBox };
+
+const hint = "text-xs leading-relaxed text-muted";
+
+function B({ children }: { children: React.ReactNode }) {
+  return <span className="font-medium text-text">{children}</span>;
+}
+
+function Ext({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <div className="group relative">
-      <pre className={`max-h-40 overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-ink px-3 py-2.5 pr-10 text-[11.5px] leading-relaxed text-muted ${mono ? "font-mono" : ""} ${multiline ? "break-words" : "truncate"}`}>{value}</pre>
-      <button
-        type="button"
-        onClick={async () => {
-          await navigator.clipboard.writeText(value);
-          setDone(true);
-          setTimeout(() => setDone(false), 1400);
-        }}
-        className="absolute right-2 top-2 rounded-lg p-1.5 text-muted hover:bg-panel-strong hover:text-text"
-        aria-label="Copy"
-      >
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={String(done)} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} className="block">
-            {done ? <Check className="size-3.5 text-s-done" /> : <Copy className="size-3.5" />}
-          </motion.span>
-        </AnimatePresence>
-      </button>
-    </div>
+    <a className="inline-flex items-center gap-0.5 text-s-ready underline-offset-2 hover:underline" href={href} target="_blank" rel="noreferrer">
+      {children}
+      <ExternalLink className="size-3" />
+    </a>
   );
 }
 
@@ -110,44 +104,102 @@ export function ProjectSettings({
       <h3 className="mb-3 mt-7 flex items-center gap-2 text-sm font-semibold">
         <KeyRound className="size-4 text-s-building" /> Let Claude build cards
       </h3>
-      <Step n={1} title="Create a routine for this repo">
-        <p className="text-xs leading-relaxed text-muted">
-          Open{" "}
-          <a className="text-s-ready underline-offset-2 hover:underline" href="https://claude.ai/code/routines" target="_blank" rel="noreferrer">
-            claude.ai/code/routines
-          </a>
-          , create a routine on <span className="font-mono">{form.repoFullName || "this repo"}</span>, add the Progress Board connector, and paste this as its prompt:
+      <p className="mb-4 text-xs leading-relaxed text-muted">
+        Do this once per project. It takes about five minutes. When it&apos;s done, the Build button on a card starts Claude on this repo, and Claude moves the card
+        when the pull request is ready.
+      </p>
+      <LocalhostWarning url={account.mcpUrl} />
+
+      <Step n={1} title="Add the Progress Board connector to claude.ai (once for all projects)">
+        <p className={hint}>
+          Open <Ext href="https://claude.ai/settings/connectors">claude.ai → Settings → Connectors</Ext> and click <B>Add custom connector</B>. Type{" "}
+          <B>Progress Board</B> as the name, paste this link as the URL, and click <B>Add</B>. Skip this step if you already did it for another project.
         </p>
+        <CopyBox value={account.mcpUrl} />
+      </Step>
+
+      <Step n={2} title="Open a new scheduled task">
+        <p className={hint}>
+          Go to <Ext href="https://claude.ai/code/routines">claude.ai/code/routines</Ext> and click <B>New</B>. A window called <B>New scheduled task</B> opens.
+          Fill it in with steps 3 to 7.
+        </p>
+      </Step>
+
+      <Step n={3} title="Name">
+        <p className={hint}>Paste this into the Name box:</p>
+        <CopyBox value={`Build cards · ${form.name || project.name}`} mono={false} />
+      </Step>
+
+      <Step n={4} title="Instructions">
+        <p className={hint}>Paste this into the big Instructions box. Leave the model as it is.</p>
         <CopyBox value={ROUTINE_PROMPT} multiline mono={false} />
       </Step>
-      <Step n={2} title="Add an API trigger and paste its id and token">
-        <p className="text-xs leading-relaxed text-muted">In the routine, choose Add another trigger, then API, then Generate token. The token is shown once.</p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <input value={form.routineId} onChange={(e) => setForm({ ...form, routineId: e.target.value })} placeholder="trig_…" className={`${inputCls} font-mono`} />
-          <input
-            type="password"
-            value={form.routineToken}
-            onChange={(e) => setForm({ ...form, routineToken: e.target.value })}
-            placeholder={project.hasRoutineToken ? "Token saved. Paste to replace" : "sk-ant-oat01-…"}
-            className={`${inputCls} font-mono`}
-          />
-        </div>
+
+      <Step n={5} title="Trigger: add an API trigger">
+        <p className={hint}>
+          In the Trigger row, click the <B>+</B> on the right and choose <B>API</B>. If there is a Schedule trigger too, remove it, or set it to a time you
+          like. A scheduled run has no card, so Claude just stops.
+        </p>
+        <p className={hint}>
+          The API trigger shows an id that starts with <span className="font-mono">trig_</span> and a <B>Generate token</B> button. Generate the token and copy
+          it right away, because it is shown only once. Paste both into step 9. If you only see them after saving, click <B>Create</B> first and then open the
+          task again.
+        </p>
       </Step>
-      <Step n={3} title="Optional: GitHub webhook as a safety net">
-        <p className="text-xs leading-relaxed text-muted">
-          In the repo&apos;s Settings → Webhooks, add this URL with content type <span className="font-mono">application/json</span>, the secret below, and the Pull requests event. PRs mentioning a card key then move it to In review, and merging moves it to Done.
+
+      <Step n={6} title="Repository">
+        <p className={hint}>
+          Open the Repository dropdown (it says <B>None</B>) and pick <B>{form.repoFullName || "this project's repo"}</B>.
+          {!form.repoFullName && " Fill in the GitHub repo box at the top of this window too."} Leave Cloud environment on Default.
+        </p>
+      </Step>
+
+      <Step n={7} title="Advanced settings → Connectors">
+        <p className={hint}>
+          Click <B>Advanced settings</B>, stay on the <B>Connectors</B> tab, and switch on <B>Progress Board</B>. This lets Claude comment on the card and move it
+          to In review. Then click <B>Create</B>.
+        </p>
+      </Step>
+
+      <Step n={8} title="Check the repo on GitHub">
+        <p className={hint}>
+          Make sure the Claude GitHub app can reach <span className="font-mono">{form.repoFullName || "the repo"}</span>. If claude.ai asks you to install or
+          grant access, follow its prompt.
+        </p>
+      </Step>
+
+      <Step n={9} title="Paste the trigger id and token here, then click Save settings">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Trigger id">
+            <input value={form.routineId} onChange={(e) => setForm({ ...form, routineId: e.target.value })} placeholder="trig_…" className={`${inputCls} font-mono`} />
+          </Field>
+          <Field label="Token">
+            <input
+              type="password"
+              value={form.routineToken}
+              onChange={(e) => setForm({ ...form, routineToken: e.target.value })}
+              placeholder={project.hasRoutineToken ? "Token saved. Paste to replace" : "sk-ant-oat01-…"}
+              className={`${inputCls} font-mono`}
+            />
+          </Field>
+        </div>
+        <p className={hint}>Then open any card in this project and press Build. The card moves to Building and a link to Claude&apos;s session appears on it.</p>
+      </Step>
+
+      <Step n={10} title="Optional: GitHub webhook as a safety net">
+        <p className={hint}>
+          If Claude ever forgets to move a card, this does it for you. On GitHub, open{" "}
+          <Ext href={form.repoFullName ? `https://github.com/${form.repoFullName}/settings/hooks/new` : "https://github.com"}>the repo&apos;s Settings → Webhooks → Add webhook</Ext>.
+          Paste the first value as <B>Payload URL</B>, set <B>Content type</B> to <span className="font-mono">application/json</span>, paste the second value as{" "}
+          <B>Secret</B>, choose <B>Let me select individual events</B>, tick only <B>Pull requests</B>, and click <B>Add webhook</B>.
         </p>
         <CopyBox value={account.webhookUrl} />
         <CopyBox value={account.webhookSecret} />
       </Step>
 
-      <div className="rounded-xl border border-line bg-panel p-4">
-        <p className="text-sm font-medium">Haven&apos;t added the Progress Board connector yet?</p>
-        <p className="mt-1 text-xs leading-relaxed text-muted">Your personal connector link is in your account settings. Add it to claude.ai once and attach it to each routine.</p>
-        <button type="button" onClick={onOpenAccount} className="mt-2 text-xs font-medium text-s-ready hover:underline">
-          Open account settings
-        </button>
-      </div>
+      <button type="button" onClick={onOpenAccount} className="text-xs font-medium text-s-ready hover:underline">
+        All your links and tokens (usage reporting, Claude Code on your computer) are in account settings
+      </button>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <button onClick={save} disabled={busy} className={primaryBtn}>
