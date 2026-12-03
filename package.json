@@ -19,12 +19,12 @@
     "@prisma/client": "^6.16.2",
     "lucide-react": "^0.544.0",
     "motion": "^12.23.12",
-    "next": "15.5.4",
+    "next": "^16.5.0",
     "next-auth": "^4.24.11",
-    "prisma": "^6.16.2",
+    "prisma": "^6.12.0",
     "react": "19.1.0",
     "react-dom": "19.1.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
