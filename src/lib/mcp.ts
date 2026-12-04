@@ -5,6 +5,7 @@
 import { db } from "./db";
 import { createCard, findCard, findProject, logActivity, moveCard, serializeCard } from "./cards";
 import { startBuild } from "./build";
+import { branchName } from "./branches";
 import { STAGES, STAGE_LABEL, cardKey, parseStage } from "./stages";
 
 type JsonRpc = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: Record<string, unknown> };
@@ -77,7 +78,14 @@ const TOOLS = [
   {
     name: "start_build",
     description: "Start a Claude Code cloud session that builds this card, using the project's routine. Moves the card to Building.",
-    inputSchema: { type: "object", properties: { card: str("Card key like PPB-42") }, required: ["card"] },
+    inputSchema: {
+      type: "object",
+      properties: {
+        card: str("Card key like PPB-42"),
+        base: str("Optional branch the pull request should target. Defaults to the card's last choice, then the project's, then the repo's default branch."),
+      },
+      required: ["card"],
+    },
   },
 ];
 
@@ -158,8 +166,11 @@ async function callTool(userId: string, name: string, a: Record<string, unknown>
     }
     case "start_build": {
       const card = await needCard();
-      const updated = await startBuild(userId, card.id, boardUrl);
-      return ok(`Started building ${cardKey(card.number)}. Session: ${updated.sessionUrl ?? "(no url returned)"}`);
+      const base = s("base")?.trim();
+      if (base && !branchName.safeParse(base).success) throw new Error(`"${base}" is not a valid branch name.`);
+      const updated = await startBuild(userId, card.id, boardUrl, false, base || undefined);
+      const into = updated.baseBranch ? ` PR will target ${updated.baseBranch}.` : "";
+      return ok(`Started building ${cardKey(card.number)}.${into} Session: ${updated.sessionUrl ?? "(no url returned)"}`);
     }
     default:
       throw new Error(`Unknown tool ${name}`);

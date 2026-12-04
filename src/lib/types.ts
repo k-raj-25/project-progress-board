@@ -12,6 +12,7 @@ export type CardDTO = {
   position: number;
   sessionUrl: string | null;
   prUrl: string | null;
+  baseBranch: string | null;
   buildStartedAt: string | null;
   updatedAt: string;
 };
@@ -33,6 +34,7 @@ export type ProjectDetail = {
   name: string;
   description: string;
   repoFullName: string | null;
+  baseBranch: string | null;
   routineId: string | null;
   hasRoutineToken: boolean;
 };

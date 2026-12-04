@@ -123,6 +123,7 @@ export function serializeCard(c: Card): CardDTO {
     position: c.position,
     sessionUrl: c.sessionUrl,
     prUrl: c.prUrl,
+    baseBranch: c.baseBranch,
     buildStartedAt: c.buildStartedAt?.toISOString() ?? null,
     updatedAt: c.updatedAt.toISOString(),
   };

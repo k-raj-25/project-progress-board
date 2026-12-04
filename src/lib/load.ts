@@ -31,6 +31,7 @@ export async function loadProject(userId: string, slug: string) {
     name: p.name,
     description: p.description,
     repoFullName: p.repoFullName,
+    baseBranch: p.baseBranch,
     routineId: p.routineId,
     hasRoutineToken: Boolean(p.routineToken),
   };

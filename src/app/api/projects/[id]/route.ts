@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { fail, json, parseBody, requireUser } from "@/lib/api";
 import { ownedProject, serializeCard } from "@/lib/cards";
 import { encrypt } from "@/lib/crypto";
+import { branchName } from "@/lib/branches";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -23,6 +24,8 @@ const Patch = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   description: z.string().max(2000).optional(),
   repoFullName: z.string().trim().regex(/^[\w.-]+\/[\w.-]+$/, "use owner/name").nullable().optional(),
+  // null means "use the repo's default branch".
+  baseBranch: branchName.nullable().optional(),
   routineId: z.string().trim().regex(/^trig_\w+$/, "routine ids start with trig_").nullable().optional(),
   // Write-only. Empty string or null clears it; omit to keep the current one.
   routineToken: z.string().trim().nullable().optional(),

@@ -3,6 +3,7 @@
 import { Bot, GitPullRequest, Github, Loader2, Rocket, SquareArrowOutUpRight, Trash2, User, X, Zap } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
+import { BranchPicker } from "./branch-picker";
 import { Magnetic } from "./fx/magnetic";
 import { Sparkles } from "./fx/sparkles";
 import { Typewriter } from "./fx/typewriter";
@@ -27,12 +28,16 @@ function when(iso: string) {
 export function CardDrawer({
   card,
   canBuild,
+  repoFullName,
+  projectBaseBranch,
   onClose,
   onChanged,
   onSetupRoutine,
 }: {
   card: CardDTO | null;
   canBuild: boolean;
+  repoFullName: string | null;
+  projectBaseBranch: string | null;
   onClose: () => void;
   onChanged: () => void;
   onSetupRoutine: () => void;
@@ -40,6 +45,8 @@ export function CardDrawer({
   const [detail, setDetail] = useState<(CardDTO & { activity: ActivityDTO[] }) | null>(null);
   const [draft, setDraft] = useState({ title: "", description: "", acceptance: "" });
   const [building, setBuilding] = useState(false);
+  // Branch the PR targets. null = repo default; preselected from the card's last build, then the project.
+  const [base, setBase] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   // Activity that arrives while the drawer is open gets typed out live.
@@ -60,9 +67,12 @@ export function CardDrawer({
     seen.current = null;
     if (!card) return setDetail(null);
     setDraft({ title: card.title, description: card.description, acceptance: card.acceptance });
+    setBase(card.baseBranch ?? projectBaseBranch);
     void load(card.id);
     const id = setInterval(() => load(card.id), 6000);
     return () => clearInterval(id);
+    // projectBaseBranch only seeds the picker when a card opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [card]);
 
   // Freeze the board's background effects while the drawer is open.
@@ -97,7 +107,11 @@ export function CardDrawer({
     await save();
     setBuilding(true);
     setError(null);
-    const res = await fetch(`/api/cards/${card.id}/build`, { method: "POST" });
+    const res = await fetch(`/api/cards/${card.id}/build`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(base ? { baseBranch: base } : {}),
+    });
     setBuilding(false);
     if (!res.ok) setError(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Could not start the build");
     await load(card.id);
@@ -198,6 +212,7 @@ export function CardDrawer({
                     <span className="relative">{building ? "Starting Claude…" : !canBuild ? "Set up Claude for this project" : current.stage === "BUILDING" ? "Build again" : "Build with Claude"}</span>
                   </motion.button>
                   </Magnetic>
+                  {canBuild && repoFullName && <BranchPicker repo={repoFullName} value={base} onChange={setBase} className="mt-3" />}
                   <AnimatePresence>
                     {error && (
                       <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="mt-2 text-xs text-danger">
