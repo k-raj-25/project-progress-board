@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { ROUTINE_PROMPT } from "@/lib/routine-prompt";
 import type { ProjectDetail } from "@/lib/types";
 import type { AccountInfo } from "@/lib/users";
+import { BranchPicker } from "./branch-picker";
 import { CopyBox } from "./copy-box";
 import { LocalhostWarning } from "./localhost-warning";
 import { Field, Modal, inputCls, primaryBtn } from "./modal";
@@ -56,14 +57,14 @@ export function ProjectSettings({
   onOpenAccount: () => void;
   onDeleted: () => void;
 }) {
-  const [form, setForm] = useState({ name: project.name, repoFullName: project.repoFullName ?? "", routineId: project.routineId ?? "", routineToken: "" });
+  const [form, setForm] = useState({ name: project.name, repoFullName: project.repoFullName ?? "", baseBranch: project.baseBranch, routineId: project.routineId ?? "", routineToken: "" });
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setForm({ name: project.name, repoFullName: project.repoFullName ?? "", routineId: project.routineId ?? "", routineToken: "" });
+      setForm({ name: project.name, repoFullName: project.repoFullName ?? "", baseBranch: project.baseBranch, routineId: project.routineId ?? "", routineToken: "" });
       setMsg(null);
       setConfirmDelete(false);
     }
@@ -74,6 +75,8 @@ export function ProjectSettings({
     const body: Record<string, unknown> = {
       name: form.name,
       repoFullName: form.repoFullName.trim() || null,
+      // A branch picked for one repo means nothing for another.
+      baseBranch: form.repoFullName.trim() === (project.repoFullName ?? "") ? form.baseBranch : null,
       routineId: form.routineId.trim() || null,
     };
     if (form.routineToken.trim()) body.routineToken = form.routineToken.trim();
@@ -100,6 +103,12 @@ export function ProjectSettings({
           <input value={form.repoFullName} onChange={(e) => setForm({ ...form, repoFullName: e.target.value })} placeholder="owner/name" className={`${inputCls} font-mono`} />
         </Field>
       </div>
+      {project.repoFullName && form.repoFullName.trim() === project.repoFullName && (
+        <div className="mt-4">
+          <BranchPicker repo={project.repoFullName} value={form.baseBranch} onChange={(b) => setForm({ ...form, baseBranch: b })} allowDefault label="Pull requests go into" />
+          <p className="mt-1.5 text-xs text-faint">The default for new builds. You can still pick another branch on each card before you press Build.</p>
+        </div>
+      )}
 
       <h3 className="mb-3 mt-7 flex items-center gap-2 text-sm font-semibold">
         <KeyRound className="size-4 text-s-building" /> Let Claude build cards

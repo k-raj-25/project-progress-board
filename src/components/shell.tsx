@@ -274,7 +274,7 @@ export function Shell({
         </main>
       </div>
 
-      <CardDrawer card={openCard} canBuild={canBuild} onClose={() => setOpenCard(null)} onChanged={changed} onSetupRoutine={() => (setOpenCard(null), setSettingsOpen(true))} />
+      <CardDrawer card={openCard} canBuild={canBuild} repoFullName={project?.repoFullName ?? null} projectBaseBranch={project?.baseBranch ?? null} onClose={() => setOpenCard(null)} onChanged={changed} onSetupRoutine={() => (setOpenCard(null), setSettingsOpen(true))} />
       <NewProjectDialog
         open={newOpen}
         onClose={() => setNewOpen(false)}

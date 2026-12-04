@@ -11,17 +11,21 @@ export class RoutineError extends Error {
 }
 
 /** The per-run text passed to the routine, on top of the routine's saved prompt. */
-export function buildBrief(project: Project, card: Card, boardUrl: string): string {
+export function buildBrief(project: Project, card: Card, boardUrl: string, baseBranch: string | null = null): string {
   const key = cardKey(card.number);
   return [
     `Board card ${key}: ${card.title}`,
     project.repoFullName ? `Repository: ${project.repoFullName}` : "",
+    `Base branch: ${baseBranch ?? "(the repository's default branch)"}`,
     "",
     "## What to build",
     card.description || "(no description given; infer from the title)",
     card.acceptance ? `\n## Acceptance criteria\n${card.acceptance}` : "",
     "",
     "## How to report back",
+    baseBranch
+      ? `- Create your branch from \`${baseBranch}\` and open the pull request against \`${baseBranch}\`, not the repository's default branch.`
+      : "- Create your branch from the repository's default branch and open the pull request against it.",
     `- Work on a branch named \`${key.toLowerCase()}-<short-slug>\` and open a pull request whose title starts with "[${key}]".`,
     `- If the "Progress Board" connector is available, call comment_on_card("${key}", ...) with short progress notes,`,
     `  then move_card("${key}", "IN_REVIEW") once the pull request is open.`,

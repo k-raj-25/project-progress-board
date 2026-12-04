@@ -47,6 +47,7 @@ model Project {
   repoFullName String? // "owner/name" on GitHub
   routineId    String? // Claude Code routine id, "trig_..."
   routineToken String? // encrypted with ENCRYPTION_KEY
+  baseBranch   String? // branch PRs target by default; null = the repo's default branch
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   cards        Card[]
@@ -68,6 +69,7 @@ model Card {
   position       Float      @default(0)
   sessionUrl     String?
   prUrl          String?
+  baseBranch     String? // branch the last build targeted; null = the project's default
   buildStartedAt DateTime?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt
